@@ -224,7 +224,9 @@ func createToolHandler(baseURL string, tool Tool) mcp.ToolHandler {
 				IsError: true,
 			}, nil
 		}
-		defer resp.Body.Close()
+		defer func() {
+			_ = resp.Body.Close()
+		}()
 
 		// レスポンスの読み取り
 		respBody, _ := io.ReadAll(resp.Body)
@@ -273,7 +275,9 @@ func downloadYAML(url, filepath string) error {
 	if err != nil {
 		return fmt.Errorf("failed to download YAML: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("failed to download YAML: status %d", resp.StatusCode)

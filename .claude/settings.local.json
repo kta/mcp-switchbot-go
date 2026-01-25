@@ -14,7 +14,8 @@
       "Bash(./verify-sanitization.sh:*)",
       "Bash(make fmt:*)",
       "Bash(make vet:*)",
-      "Bash(make test:*)"
+      "Bash(make test:*)",
+      "WebFetch(domain:golangci-lint.run)"
     ]
   }
 }

@@ -113,19 +113,17 @@ jobs:
           context: .
           file: ./Dockerfile
           push: false
+          load: true
           tags: mcp-switchbot:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Test Docker image
         run: |
-          docker run --rm \
+          timeout 5s docker run --rm \
             -e SWITCHBOT_TOKEN=test_token \
             -e SWITCHBOT_SECRET=test_secret \
-            mcp-switchbot:test 2>&1 | tee docker-test.log &
-          CONTAINER_PID=$!
-          sleep 3
-          kill $CONTAINER_PID || true
+            mcp-switchbot:test 2>&1 | tee docker-test.log || true
           if grep -q "SwitchBot MCP Server started with 183 tools" docker-test.log; then
             echo "✅ Docker container started successfully"
           else
@@ -137,6 +135,9 @@ jobs:
   security:
     name: Security Scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -150,6 +151,8 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        continue-on-error: true
         with:
           sarif_file: 'trivy-results.sarif'
