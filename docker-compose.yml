@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  mcp-switchbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - SWITCHBOT_TOKEN=${SWITCHBOT_TOKEN}
+      - SWITCHBOT_SECRET=${SWITCHBOT_SECRET}
+    stdin_open: true
+    tty: true

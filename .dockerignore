@@ -1,0 +1,28 @@
+# Git
+.git
+.gitignore
+
+# ビルド成果物
+mcp-switchbot
+*.exe
+*.dll
+*.so
+*.dylib
+
+# テストファイル
+*_test.go
+test/
+
+# ドキュメント
+*.md
+!README.md
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# その他
+.DS_Store

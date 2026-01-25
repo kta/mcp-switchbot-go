@@ -1,0 +1,28 @@
+# バイナリ
+mcp-switchbot
+*.exe
+*.dll
+*.so
+*.dylib
+
+# 環境変数
+.env
+
+# Go
+*.test
+*.out
+go.work
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# YAML仕様ファイル (起動時/ビルド時にダウンロードされる)
+mcp-server.yaml
+
+# k8s secrets (参考のみ)
+# 実際のsecretsは.gitignoreに追加すること

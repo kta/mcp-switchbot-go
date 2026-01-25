@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-switchbot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-switchbot
+  template:
+    metadata:
+      labels:
+        app: mcp-switchbot
+    spec:
+      containers:
+      - name: mcp-server
+        image: your-registry/switchbot-mcp-go:latest
+        env:
+        - name: SWITCHBOT_TOKEN
+          valueFrom: { secretKeyRef: { name: switchbot-keys, key: token } }
+        - name: SWITCHBOT_SECRET
+          valueFrom: { secretKeyRef: { name: switchbot-keys, key: secret } }
+        # 起動時に最新のYAMLを強制ダウンロード（オプション）
+        # - name: MCP_FORCE_UPDATE
+        #   value: "true"
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
