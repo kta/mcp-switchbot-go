@@ -11,7 +11,10 @@
       "Bash(SWITCHBOT_TOKEN=\"test\" SWITCHBOT_SECRET=\"test\" bash -c 'echo \"\"{\\\\\"\"jsonrpc\\\\\"\":\\\\\"\"2.0\\\\\"\",\\\\\"\"id\\\\\"\":1,\\\\\"\"method\\\\\"\":\\\\\"\"initialize\\\\\"\",\\\\\"\"params\\\\\"\":{\\\\\"\"protocolVersion\\\\\"\":\\\\\"\"2024-11-05\\\\\"\",\\\\\"\"capabilities\\\\\"\":{},\\\\\"\"clientInfo\\\\\"\":{\\\\\"\"name\\\\\"\":\\\\\"\"test\\\\\"\",\\\\\"\"version\\\\\"\":\\\\\"\"1.0\\\\\"\"}}}\"\" | ./mcp-switchbot 2>&1 | head -30')",
       "Bash(SWITCHBOT_TOKEN=\"test\" SWITCHBOT_SECRET=\"test\" bash -c 'echo \"\"{\\\\\"\"jsonrpc\\\\\"\":\\\\\"\"2.0\\\\\"\",\\\\\"\"id\\\\\"\":1,\\\\\"\"method\\\\\"\":\\\\\"\"tools/list\\\\\"\"}\"\" | ./mcp-switchbot 2>&1')",
       "Bash(./test-mcp.sh:*)",
-      "Bash(./verify-sanitization.sh:*)"
+      "Bash(./verify-sanitization.sh:*)",
+      "Bash(make fmt:*)",
+      "Bash(make vet:*)",
+      "Bash(make test:*)"
     ]
   }
 }

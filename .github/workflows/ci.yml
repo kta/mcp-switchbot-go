@@ -1,0 +1,155 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v4
+        with:
+          version: latest
+          args: --timeout=5m
+
+  build:
+    name: Build and Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Verify dependencies
+        run: go mod verify
+
+      - name: Build
+        run: make build
+
+      - name: Download YAML specification
+        run: make update-yaml
+
+      - name: Verify YAML download
+        run: |
+          if [ ! -f mcp-server.yaml ]; then
+            echo "Error: mcp-server.yaml not found"
+            exit 1
+          fi
+          echo "YAML file size: $(wc -c < mcp-server.yaml) bytes"
+
+      - name: Count tools
+        run: |
+          TOOL_COUNT=$(make count-tools | grep -oP '\d+')
+          echo "Tool count: $TOOL_COUNT"
+          if [ "$TOOL_COUNT" -ne 183 ]; then
+            echo "Error: Expected 183 tools, found $TOOL_COUNT"
+            exit 1
+          fi
+
+      - name: Test server startup
+        run: |
+          export SWITCHBOT_TOKEN=test_token
+          export SWITCHBOT_SECRET=test_secret
+          ./mcp-switchbot 2>&1 | tee startup.log &
+          PID=$!
+          sleep 2
+          kill $PID || true
+          if grep -q "SwitchBot MCP Server started with 183 tools" startup.log; then
+            echo "✅ Server started successfully with 183 tools"
+          else
+            echo "❌ Server startup failed"
+            cat startup.log
+            exit 1
+          fi
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-switchbot-linux-amd64
+          path: mcp-switchbot
+          retention-days: 7
+
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: mcp-switchbot:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Test Docker image
+        run: |
+          docker run --rm \
+            -e SWITCHBOT_TOKEN=test_token \
+            -e SWITCHBOT_SECRET=test_secret \
+            mcp-switchbot:test 2>&1 | tee docker-test.log &
+          CONTAINER_PID=$!
+          sleep 3
+          kill $CONTAINER_PID || true
+          if grep -q "SwitchBot MCP Server started with 183 tools" docker-test.log; then
+            echo "✅ Docker container started successfully"
+          else
+            echo "❌ Docker container startup failed"
+            cat docker-test.log
+            exit 1
+          fi
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'

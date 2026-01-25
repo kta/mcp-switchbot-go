@@ -1,5 +1,10 @@
 # SwitchBot MCP Server (Go)
 
+[![CI](https://github.com/YOUR_USERNAME/mcp-switchbot-go/workflows/CI/badge.svg)](https://github.com/YOUR_USERNAME/mcp-switchbot-go/actions/workflows/ci.yml)
+[![Release](https://github.com/YOUR_USERNAME/mcp-switchbot-go/workflows/Release/badge.svg)](https://github.com/YOUR_USERNAME/mcp-switchbot-go/actions/workflows/release.yml)
+[![Go Report Card](https://goreportcard.com/badge/github.com/YOUR_USERNAME/mcp-switchbot-go)](https://goreportcard.com/report/github.com/YOUR_USERNAME/mcp-switchbot-go)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) サーバーで、Claude DesktopからSwitchBotデバイスを操作できるようにします。
 
 ## 特徴
@@ -188,6 +193,19 @@ make update-yaml
 
 ## 開発
 
+### CI/CDパイプライン
+
+このプロジェクトはGitHub Actionsを使用した自動化されたCI/CDパイプラインを備えています:
+
+- **継続的インテグレーション**: プルリクエストごとにLint、ビルド、テスト、セキュリティスキャンを実行
+- **自動リリース**: タグをプッシュすると、マルチプラットフォームバイナリとDockerイメージを自動生成
+- **依存関係更新**: Dependabotが週次で依存関係をチェック
+
+ローカルでCIチェックを実行:
+```bash
+make ci  # Lint + Build + Test
+```
+
 ### ツール数の確認
 
 ```bash
@@ -199,6 +217,10 @@ make count-tools
 ```bash
 make deps
 ```
+
+### コントリビューション
+
+貢献したい方は[CONTRIBUTING.md](CONTRIBUTING.md)をご覧ください。
 
 ## アーキテクチャ
 

@@ -28,6 +28,20 @@ export SWITCHBOT_SECRET='your_secret'
 make run
 ```
 
+### CI/CD Commands
+
+```bash
+# Run all CI checks locally
+make ci
+
+# Individual checks
+make lint        # Run golangci-lint
+make fmt         # Check code formatting
+make fmt-fix     # Fix formatting issues
+make vet         # Run go vet
+make test        # Run smoke tests
+```
+
 ### Docker Development
 
 ```bash
