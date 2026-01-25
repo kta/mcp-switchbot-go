@@ -91,7 +91,7 @@ jobs:
           fi
 
       - name: Upload binary artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: mcp-switchbot-linux-amd64
           path: mcp-switchbot
