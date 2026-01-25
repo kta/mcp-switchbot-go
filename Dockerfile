@@ -26,7 +26,7 @@ WORKDIR /app
 
 # 必要なファイルのコピー
 COPY --from=builder /build/mcp-switchbot /app/
-COPY mcp-server.yaml /app/
+COPY --from=builder /build/mcp-server.yaml /app/
 
 # 非rootユーザーで実行
 RUN addgroup -g 1000 mcpuser && \

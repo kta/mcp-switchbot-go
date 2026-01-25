@@ -5,95 +5,97 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/YOUR_USERNAME/mcp-switchbot-go)](https://goreportcard.com/report/github.com/YOUR_USERNAME/mcp-switchbot-go)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io/) サーバーで、Claude DesktopからSwitchBotデバイスを操作できるようにします。
+> [日本語版はこちら (Japanese version)](README.ja.md)
 
-## 特徴
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that enables Claude Desktop to control SwitchBot devices.
 
-- **183個のツール**: SwitchBot API v1.1の全機能を網羅
-- **動的ツール生成**: YAMLファイルから自動的にツールを生成
-- **自動ツール名サニタイズ**: MCP命名規則に自動準拠（括弧などを変換）
-- **自動更新**: 起動時/ビルド時に最新のAPI仕様を自動ダウンロード
-- **HMAC-SHA256認証**: SwitchBot APIの認証を自動処理
-- **ローカル/k8s対応**: Goバイナリ、Docker、Kubernetesで実行可能
+## Features
 
-## 必要な環境
+- **183 Tools**: Complete coverage of SwitchBot API v1.1
+- **Dynamic Tool Generation**: Automatically generates tools from YAML specification
+- **Automatic Tool Name Sanitization**: Auto-complies with MCP naming conventions (converts parentheses, etc.)
+- **Auto-Update**: Automatically downloads latest API specification on startup/build
+- **HMAC-SHA256 Authentication**: Automatic handling of SwitchBot API authentication
+- **Local/k8s Support**: Run as Go binary, Docker container, or Kubernetes deployment
 
-- Go 1.23以上 (ローカル開発の場合)
-- Docker (コンテナ実行の場合)
-- Kubernetes (本番環境の場合)
-- SwitchBot API トークンとシークレット
+## Requirements
 
-## SwitchBot API認証情報の取得
+- Go 1.23+ (for local development)
+- Docker (for container execution)
+- Kubernetes (for production deployment)
+- SwitchBot API token and secret
 
-1. [SwitchBot公式サイト](https://www.switch-bot.com/)にアクセス
-2. アプリで「プロフィール」→「設定」→「アプリバージョン」を10回タップして開発者モードを有効化
-3. 「トークン」を取得して、`SWITCHBOT_TOKEN`と`SWITCHBOT_SECRET`として保存
+## Getting SwitchBot API Credentials
 
-詳細は[SwitchBot API Documentation](https://github.com/OpenWonderLabs/SwitchBotAPI#authentication)を参照。
+1. Visit [SwitchBot Official Website](https://www.switch-bot.com/)
+2. In the app, go to Profile → Settings → Tap "App Version" 10 times to enable developer mode
+3. Get your "Token" and save it as `SWITCHBOT_TOKEN` and `SWITCHBOT_SECRET`
 
-## ローカルでの開発
+For details, see [SwitchBot API Documentation](https://github.com/OpenWonderLabs/SwitchBotAPI#authentication).
 
-### 1. 環境変数の設定
+## Local Development
+
+### 1. Set Environment Variables
 
 ```bash
 cp .env.example .env
-# .envファイルを編集してトークンとシークレットを設定
+# Edit .env file to set your token and secret
 ```
 
-### 2. ビルドと実行
+### 2. Build and Run
 
 ```bash
-# ビルド
+# Build
 make build
 
-# 実行
+# Run
 export SWITCHBOT_TOKEN='your_token'
 export SWITCHBOT_SECRET='your_secret'
 ./mcp-switchbot
 ```
 
-または、環境変数を`.env`ファイルに設定している場合:
+Or, if you've set environment variables in `.env` file:
 
 ```bash
 source .env
 ./mcp-switchbot
 ```
 
-### 3. テスト
+### 3. Test
 
 ```bash
-# ツール一覧を取得
+# Get list of tools
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | \
   SWITCHBOT_TOKEN=xxx SWITCHBOT_SECRET=yyy ./mcp-switchbot
 ```
 
-## Dockerでの実行
+## Running with Docker
 
-### ビルド
+### Build
 
 ```bash
 make docker-build
 ```
 
-### 実行
+### Run
 
 ```bash
-# 環境変数を設定してから実行
+# Set environment variables and run
 export SWITCHBOT_TOKEN='your_token'
 export SWITCHBOT_SECRET='your_secret'
 make docker-run
 ```
 
-または、docker-composeを使用:
+Or, using docker-compose:
 
 ```bash
-# .envファイルに環境変数を設定してから
+# Set environment variables in .env file first
 docker-compose up
 ```
 
-## Kubernetesへのデプロイ
+## Kubernetes Deployment
 
-### 1. Secretの作成
+### 1. Create Secret
 
 ```bash
 kubectl create secret generic switchbot-keys \
@@ -101,29 +103,29 @@ kubectl create secret generic switchbot-keys \
   --from-literal=secret='YOUR_SECRET'
 ```
 
-### 2. イメージのビルドとプッシュ
+### 2. Build and Push Image
 
 ```bash
-# イメージをビルド
+# Build image
 docker build -t your-registry/mcp-switchbot:latest .
 
-# レジストリにプッシュ
+# Push to registry
 docker push your-registry/mcp-switchbot:latest
 ```
 
-### 3. k8s.yamlを編集
+### 3. Edit k8s.yaml
 
-`k8s.yaml`の`image:`を自分のレジストリのURLに変更します。
+Update the `image:` field in `k8s.yaml` with your registry URL.
 
-### 4. デプロイ
+### 4. Deploy
 
 ```bash
 kubectl apply -f k8s.yaml
 ```
 
-### 5. Claude Desktopの設定
+### 5. Configure Claude Desktop
 
-`~/.config/claude/claude_desktop_config.json` (Linux/Mac) または `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+`~/.config/claude/claude_desktop_config.json` (Linux/Mac) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
 ```json
 {
@@ -142,9 +144,9 @@ kubectl apply -f k8s.yaml
 }
 ```
 
-## ローカルでClaude Desktopに接続
+## Local Connection to Claude Desktop
 
-Kubernetesを使わずに、ローカルのバイナリを直接使用する場合:
+To use the local binary directly without Kubernetes:
 
 ```json
 {
@@ -160,69 +162,69 @@ Kubernetesを使わずに、ローカルのバイナリを直接使用する場�
 }
 ```
 
-## 利用可能なツール
+## Available Tools
 
-このMCPサーバーは183個のツールを提供します。主なカテゴリ:
+This MCP server provides 183 tools. Main categories:
 
-- **デバイス状態取得**: `getXxxStatus` (各デバイスの現在の状態を取得)
-- **デバイス制御**: `Xxx_turnOn/turnOff` (電源ON/OFF)
-- **パラメータ設定**: `Xxx_setBrightness`, `Xxx_setColorTemperature`など
-- **シーン実行**: `executeScene` (登録済みシーンの実行)
+- **Device Status**: `getXxxStatus` (get current state of each device)
+- **Device Control**: `Xxx_turnOn/turnOff` (power ON/OFF)
+- **Parameter Settings**: `Xxx_setBrightness`, `Xxx_setColorTemperature`, etc.
+- **Scene Execution**: `executeScene` (execute registered scenes)
 
-全ツールのリストは[mcp-server.yaml](mcp-server.yaml)を参照。
+For a complete list of tools, see [mcp-server.yaml](mcp-server.yaml).
 
-## YAML仕様の自動更新
+## Automatic YAML Specification Update
 
-サーバーは起動時に`mcp-server.yaml`が存在しない場合、自動的に最新版をダウンロードします。
+The server automatically downloads the latest version if `mcp-server.yaml` doesn't exist on startup.
 
-### 環境変数による制御
+### Control via Environment Variables
 
-- `MCP_YAML_URL`: YAML仕様のダウンロードURL（デフォルト: SwitchBot公式リポジトリ）
-- `MCP_FORCE_UPDATE`: `true`に設定すると、起動時に常に最新版を強制ダウンロード
+- `MCP_YAML_URL`: Download URL for YAML specification (default: Official SwitchBot repository)
+- `MCP_FORCE_UPDATE`: Set to `true` to force download latest version on every startup
 
 ```bash
-# 起動時に強制的に最新版をダウンロード
+# Force download latest version on startup
 MCP_FORCE_UPDATE=true ./mcp-switchbot
 ```
 
-### 手動でのYAML更新
+### Manual YAML Update
 
 ```bash
 make update-yaml
 ```
 
-## 開発
+## Development
 
-### CI/CDパイプライン
+### CI/CD Pipeline
 
-このプロジェクトはGitHub Actionsを使用した自動化されたCI/CDパイプラインを備えています:
+This project includes automated CI/CD pipelines using GitHub Actions:
 
-- **継続的インテグレーション**: プルリクエストごとにLint、ビルド、テスト、セキュリティスキャンを実行
-- **自動リリース**: タグをプッシュすると、マルチプラットフォームバイナリとDockerイメージを自動生成
-- **依存関係更新**: Dependabotが週次で依存関係をチェック
+- **Continuous Integration**: Runs lint, build, test, and security scans on every pull request
+- **Automatic Release**: Automatically generates multi-platform binaries and Docker images when tags are pushed
+- **Dependency Updates**: Dependabot checks dependencies weekly
 
-ローカルでCIチェックを実行:
+Run CI checks locally:
 ```bash
 make ci  # Lint + Build + Test
 ```
 
-### ツール数の確認
+### Check Tool Count
 
 ```bash
 make count-tools
 ```
 
-### 依存関係の更新
+### Update Dependencies
 
 ```bash
 make deps
 ```
 
-### コントリビューション
+### Contributing
 
-貢献したい方は[CONTRIBUTING.md](CONTRIBUTING.md)をご覧ください。
+For contributors, please see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## アーキテクチャ
+## Architecture
 
 ```
 ┌─────────────────┐
@@ -246,38 +248,38 @@ make deps
 └─────────────────┘
 ```
 
-### 主要コンポーネント
+### Key Components
 
-1. **YAMLパーサー**: `mcp-server.yaml`からツール定義を読み込み
-2. **動的ツール生成**: 183個のツールを実行時に生成
-3. **HMAC-SHA256認証**: リクエストごとに署名を生成
-4. **HTTP クライアント**: SwitchBot APIへのリクエストを処理
+1. **YAML Parser**: Loads tool definitions from `mcp-server.yaml`
+2. **Dynamic Tool Generation**: Generates 183 tools at runtime
+3. **HMAC-SHA256 Authentication**: Generates signatures for each request
+4. **HTTP Client**: Handles requests to SwitchBot API
 
-## トラブルシューティング
+## Troubleshooting
 
-### Claude Desktopで"failed"と表示される
+### Claude Desktop shows "failed"
 
-1. **デバッグログの確認**:
+1. **Check debug logs**:
    ```bash
    tail -f /tmp/mcp-switchbot-debug.log
    ```
 
-2. **手動でテスト**:
+2. **Test manually**:
    ```bash
    cd /Users/spm/Documents/workspace/myspace/mcp-switchbot-go
    ./test-mcp.sh
    ```
 
-3. **環境変数の確認**:
-   Claude Desktop設定ファイルで`SWITCHBOT_TOKEN`と`SWITCHBOT_SECRET`が正しく設定されているか確認
+3. **Verify environment variables**:
+   Ensure `SWITCHBOT_TOKEN` and `SWITCHBOT_SECRET` are correctly set in Claude Desktop config file
 
-4. **Claude Desktopログの確認**:
+4. **Check Claude Desktop logs**:
    - Mac: `~/Library/Logs/Claude/`
    - Windows: `%APPDATA%\Claude\logs\`
 
-### エラー: "SWITCHBOT_TOKEN and SWITCHBOT_SECRET environment variables are required"
+### Error: "SWITCHBOT_TOKEN and SWITCHBOT_SECRET environment variables are required"
 
-環境変数が設定されていません。Claude Desktop設定ファイル（`claude_desktop_config.json`）に以下を追加:
+Environment variables are not set. Add the following to your Claude Desktop config file (`claude_desktop_config.json`):
 
 ```json
 {
@@ -293,11 +295,11 @@ make deps
 }
 ```
 
-### エラー: "Failed to read mcp-server.yaml"
+### Error: "Failed to read mcp-server.yaml"
 
-`mcp-server.yaml`ファイルが見つかりません。以下を試してください:
+`mcp-server.yaml` file not found. Try:
 
-1. **環境変数で明示的にパスを指定**:
+1. **Explicitly specify path via environment variable**:
    ```json
    "env": {
      "SWITCHBOT_TOKEN": "xxx",
@@ -306,24 +308,24 @@ make deps
    }
    ```
 
-2. **手動でダウンロード**:
+2. **Download manually**:
    ```bash
    make update-yaml
    ```
 
-### Dockerでstdinが動作しない
+### Docker stdin not working
 
-`docker run`に`-i`フラグを付けてください:
+Add the `-i` flag to `docker run`:
 
 ```bash
 docker run -i --rm -e SWITCHBOT_TOKEN=xxx -e SWITCHBOT_SECRET=yyy mcp-switchbot:latest
 ```
 
-## ライセンス
+## License
 
-このプロジェクトはMITライセンスの下で公開されています。
+This project is released under the MIT License.
 
-## 関連リンク
+## Related Links
 
 - [Model Context Protocol](https://modelcontextprotocol.io/)
 - [SwitchBot API Documentation](https://github.com/OpenWonderLabs/SwitchBotAPI)

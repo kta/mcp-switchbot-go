@@ -21,6 +21,15 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// JSON Schema type constants
+const (
+	schemaTypeString  = "string"
+	schemaTypeInteger = "integer"
+	schemaTypeNumber  = "number"
+	schemaTypeBoolean = "boolean"
+	schemaTypeObject  = "object"
+)
+
 // YAML構造体定義
 type MCPServerSpec struct {
 	Name        string       `yaml:"name"`
@@ -87,16 +96,16 @@ func propertyToJSONSchema(prop Property) *jsonschema.Schema {
 	}
 
 	switch prop.Type {
-	case "string":
-		schema.Type = "string"
-	case "integer":
-		schema.Type = "integer"
-	case "number":
-		schema.Type = "number"
-	case "boolean":
-		schema.Type = "boolean"
+	case schemaTypeString:
+		schema.Type = schemaTypeString
+	case schemaTypeInteger:
+		schema.Type = schemaTypeInteger
+	case schemaTypeNumber:
+		schema.Type = schemaTypeNumber
+	case schemaTypeBoolean:
+		schema.Type = schemaTypeBoolean
 	default:
-		schema.Type = "string"
+		schema.Type = schemaTypeString
 	}
 
 	if len(prop.Enum) > 0 {
@@ -107,6 +116,61 @@ func propertyToJSONSchema(prop Property) *jsonschema.Schema {
 	}
 
 	return schema
+}
+
+// buildURLPath builds URL path by replacing placeholders
+func buildURLPath(basePath string, args map[string]interface{}) string {
+	path := basePath
+	for key, value := range args {
+		placeholder := fmt.Sprintf("{%s}", key)
+		path = strings.ReplaceAll(path, placeholder, fmt.Sprintf("%v", value))
+	}
+	return path
+}
+
+// buildRequestBody builds POST request body by replacing placeholders
+func buildRequestBody(endpointBody map[string]interface{}, args map[string]interface{}) map[string]interface{} {
+	body := make(map[string]interface{})
+	for k, v := range endpointBody {
+		if strVal, ok := v.(string); ok {
+			if strings.HasPrefix(strVal, "{") && strings.HasSuffix(strVal, "}") {
+				paramName := strings.Trim(strVal, "{}")
+				if paramValue, exists := args[paramName]; exists {
+					body[k] = paramValue
+				} else {
+					body[k] = strVal
+				}
+			} else {
+				body[k] = v
+			}
+		} else {
+			body[k] = v
+		}
+	}
+	return body
+}
+
+// createHTTPRequest creates HTTP request based on method and parameters
+func createHTTPRequest(method, url string, endpointBody map[string]interface{}, args map[string]interface{}) (*http.Request, error) {
+	switch method {
+	case "GET":
+		return http.NewRequest("GET", url, nil)
+	case "POST":
+		body := buildRequestBody(endpointBody, args)
+		bodyBytes, _ := json.Marshal(body)
+		return http.NewRequest("POST", url, strings.NewReader(string(bodyBytes)))
+	default:
+		return nil, fmt.Errorf("unsupported HTTP method: %s", method)
+	}
+}
+
+// executeRequest executes HTTP request with authentication headers
+func executeRequest(req *http.Request, token, secret string) (*http.Response, error) {
+	headers := getAuthHeaders(token, secret)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	return http.DefaultClient.Do(req)
 }
 
 // 動的にツールハンドラーを生成する関数
@@ -135,54 +199,12 @@ func createToolHandler(baseURL string, tool Tool) mcp.ToolHandler {
 			}, nil
 		}
 
-		// URLパスの構築（{deviceId}などのプレースホルダーを置換）
-		path := tool.Endpoint.Path
-		for key, value := range args {
-			placeholder := fmt.Sprintf("{%s}", key)
-			if strings.Contains(path, placeholder) {
-				path = strings.Replace(path, placeholder, fmt.Sprintf("%v", value), -1)
-			}
-		}
-
+		// URLパスの構築
+		path := buildURLPath(tool.Endpoint.Path, args)
 		url := baseURL + path
 
-		var req *http.Request
-		var err error
-
-		if tool.Endpoint.Method == "GET" {
-			req, err = http.NewRequest("GET", url, nil)
-		} else if tool.Endpoint.Method == "POST" {
-			// POSTボディの構築
-			body := make(map[string]interface{})
-			for k, v := range tool.Endpoint.Body {
-				// プレースホルダーを実際の値で置換
-				if strVal, ok := v.(string); ok {
-					if strings.HasPrefix(strVal, "{") && strings.HasSuffix(strVal, "}") {
-						paramName := strings.Trim(strVal, "{}")
-						if paramValue, exists := args[paramName]; exists {
-							body[k] = paramValue
-						} else {
-							body[k] = strVal
-						}
-					} else {
-						body[k] = v
-					}
-				} else {
-					body[k] = v
-				}
-			}
-
-			bodyBytes, _ := json.Marshal(body)
-			req, err = http.NewRequest("POST", url, strings.NewReader(string(bodyBytes)))
-		} else {
-			return &mcp.CallToolResult{
-				Content: []mcp.Content{
-					&mcp.TextContent{Text: fmt.Sprintf("Unsupported HTTP method: %s", tool.Endpoint.Method)},
-				},
-				IsError: true,
-			}, nil
-		}
-
+		// HTTPリクエストの作成
+		req, err := createHTTPRequest(tool.Endpoint.Method, url, tool.Endpoint.Body, args)
 		if err != nil {
 			return &mcp.CallToolResult{
 				Content: []mcp.Content{
@@ -192,14 +214,8 @@ func createToolHandler(baseURL string, tool Tool) mcp.ToolHandler {
 			}, nil
 		}
 
-		// 認証ヘッダーの追加
-		headers := getAuthHeaders(token, secret)
-		for k, v := range headers {
-			req.Header.Set(k, v)
-		}
-
 		// リクエスト実行
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := executeRequest(req, token, secret)
 		if err != nil {
 			return &mcp.CallToolResult{
 				Content: []mcp.Content{
